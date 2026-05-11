@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        #chat-history {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+            height: 400px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .message.user {
+            background: #e3f2fd;
+            text-align: right;
+        }
+
+        .message.assistant {
+            background: #fff3cd;
+        }
+
+        .message .role {
+            font-weight: bold;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        #chat-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #chat-form select,
+        #chat-form input,
+        #chat-form button {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        #chat-form input {
+            flex: 1;
+        }
+
+        #chat-form button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+
+        #chat-form button:hover {
+            background: #45a049;
+        }
+
+        #new-chat-btn {
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #new-chat-btn:hover {
+            background: #da190b;
+        }
+
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+<h1>AI Chat</h1>
+
+<button id="new-chat-btn" onclick="startNewChat()">Ny Chatt</button>
+
+<div id="chat-history">
+    <!-- Historik laddas från backend vid page load -->
+    <div class="message assistant">
+        <div class="role">AI</div>
+        <div class="content">Laddar chatt...</div>
+    </div>
+</div>
+
+<form id="chat-form">
+    <select name="personality" id="personality">
+        <option value="assistant">Assistant</option>
+        <option value="coder">Coder</option>
+        <option value="riddler">Riddler</option>
+    </select>
+    <input type="text" name="messages" id="message-input" placeholder="Skriv ditt meddelande..." required autofocus>
+    <button type="submit">Skicka</button>
+</form>
+
+<script>
+  const chatHistory = document.getElementById('chat-history');
+  const chatForm = document.getElementById('chat-form');
+  const messageInput = document.getElementById('message-input');
+  const personalitySelect = document.getElementById('personality');
+
+  // Load history from backend
+  window.addEventListener('load', async function() {
+    console.log('Page loaded - loading chat history from backend...');
+    await loadHistory();
+  });
+
+  // Lyssna på form submit
+  chatForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const message = messageInput.value.trim();
+    if (!message) return;
+
+    addMessage('user', message);
+    messageInput.value = '';
+
+    // Visa loading
+    const loadingDiv = document.createElement('div');
+    loadingDiv.className = 'message loading';
+    loadingDiv.innerHTML = '<div class="role">AI</div><div class="content">Tänker...</div>';
+    chatHistory.appendChild(loadingDiv);
+    chatHistory.scrollTop = chatHistory.scrollHeight;
+
+    try {
+      // Send to backend
+      const response = await fetch('/api/v1/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          personality: personalitySelect.value,
+          messages: message
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Remove loading
+      chatHistory.removeChild(loadingDiv);
+
+      // Show AI reply from backend
+      addMessage('assistant', data.reply);
+
+      console.log('Message sent and received from backend');
+
+    } catch (error) {
+      chatHistory.removeChild(loadingDiv);
+      addMessage('assistant', 'Error: ' + error.message);
+      console.error('Error:', error);
+    }
+  });
+
+  // Load chat history from backend
+  async function loadHistory() {
+    try {
+      const response = await fetch('/api/v1/chat/history');
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Show history if present, otherwise show welcome message
+      if (data && data.length > 0) {
+        chatHistory.innerHTML = '';
+        data.forEach(msg => {
+          addMessage(msg.role, msg.content);
+        });
+        console.log(`📜 Loaded ${data.length} messages from backend`);
+      } else {
+        chatHistory.innerHTML = `
+        <div class="message assistant">
+            <div class="role">AI</div>
+            <div class="content">Hej! Jag är din AI-assistent. Välj en personlighet och börja chatta!</div>
+        </div>
+    `;
+        console.log('No history found (new chat or first visit)');
+      }
+
+    } catch (error) {
+      console.error('Error loading history:', error);
+      chatHistory.innerHTML = `
+                    <div class="message assistant">
+                        <div class="role">AI</div>
+                        <div class="content">Kunde inte ladda chatt-historik. Försök igen!</div>
+                    </div>
+                `;
+    }
+  }
+
+  function addMessage(role, content) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${role}`;
+
+    const roleDiv = document.createElement('div');
+    roleDiv.className = 'role';
+    roleDiv.textContent = role === 'user' ? 'Du' : 'AI';
+
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'content';
+    contentDiv.textContent = content;
+
+    messageDiv.appendChild(roleDiv);
+    messageDiv.appendChild(contentDiv);
+
+    chatHistory.appendChild(messageDiv);
+    chatHistory.scrollTop = chatHistory.scrollHeight;
+  }
+
+  // Start new chat
+  async function startNewChat() {
+    try {
+      // Call backend to start new chat
+      const response = await fetch('/api/v1/chat/new', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Show welcome message from backend
+      chatHistory.innerHTML = `
+                    <div class="message assistant">
+                        <div class="role">AI</div>
+                        <div class="content">${data.reply}</div>
+                    </div>
+                `;
+
+      console.log('New chat started via backend');
+
+    } catch (error) {
+      console.error('Error starting new chat:', error);
+      addMessage('assistant', 'Error: Kunde inte starta ny chatt');
+    }
+  }
+</script>
+</body>
+</html>
