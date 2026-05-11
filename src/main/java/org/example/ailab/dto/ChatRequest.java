@@ -2,13 +2,16 @@ package org.example.ailab.dto;
 
 public class ChatRequest {
     private String personality;
-    private String model;
     private String messages;
+    private String sessionId;
 
-    public ChatRequest(String personality, String model, String messages) {
+    public ChatRequest() {
+    }
+
+    public ChatRequest(String personality, String messages, String sessionId) {
         this.personality = personality;
-        this.model = model;
         this.messages = messages;
+        this.sessionId = sessionId;
     }
 
     public String getPersonality() {
@@ -19,19 +22,19 @@ public class ChatRequest {
         this.personality = personality;
     }
 
-    public String getModel() {
-        return model;
-    }
-
-    public void setModel(String model) {
-        this.model = model;
-    }
-
     public String getMessages() {
         return messages;
     }
 
     public void setMessages(String messages) {
         this.messages = messages;
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
     }
 }
