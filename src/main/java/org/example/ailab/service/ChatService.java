@@ -1,5 +1,6 @@
 package org.example.ailab.service;
 
+import lombok.RequiredArgsConstructor;
 import org.slf4j.*;
 
 import jakarta.servlet.http.HttpSession;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@RequiredArgsConstructor
 public class ChatService {
 
     private static final Map<String, String> PERSONALITIES = Map.of(
@@ -29,11 +31,6 @@ public class ChatService {
     private final AiClient aiClient;
 
     private final Logger log = LoggerFactory.getLogger(ChatService.class);
-
-    @Autowired
-    public ChatService (AiClient aiClient) {
-        this.aiClient = aiClient;
-    }
 
     public ChatResponse chat(ChatRequest chatRequest, HttpSession session) {
         String sessionId;
