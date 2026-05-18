@@ -56,7 +56,7 @@ The application starts on **http://localhost:8080**
 ### 🖥️ Chat Interface (AI created)
 
 ```
-http://localhost:8080/chat.html
+http://localhost:8080/
 ```
 
 Browser-based chat UI with automatic session management.
@@ -115,6 +115,6 @@ ai-lab/
 │   └── exception/           # Global exception handler
 ├── src/main/resources/
 │   ├── application.properties  # App configuration
-│   └── static/              # Web files (chat.html)
+│   └── static/              # Web files (index.html)
 └── src/test/java/           # Tests
 ```
