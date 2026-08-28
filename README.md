@@ -1,4 +1,4 @@
-# 🤖 AI Chat Service laboration
+# 🤖 AI Chat Service lab
 
 > A Spring Boot lab of a middleware service bridging users and LLMs.
 
